@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sopha Smart Menu</title>
+    <!-- ភ្ជាប់ជាមួយ Telegram SDK -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    
+    <style>
+        /* --- CSS: តុបតែងអោយស្អាត និង Responsive --- */
+        :root {
+            --primary-color: #2ecc71;
+            --bg-color: #f8f9fa;
+            --text-color: #2d3436;
+        }
+
+        body {
+            font-family: 'Kantumruy Pro', sans-serif; /* ហ្វុងខ្មែរ */
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 15px;
+            color: var(--text-color);
+        }
+
+        header {
+            text-align: center;
+            padding: 10px 0;
+        }
+
+        .menu-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr; /* ចែកជា ២ ជួរ */
+            gap: 15px;
+            margin-bottom: 80px; /* ទុកចន្លោះសម្រាប់ប៊ូតុងខាងក្រោម */
+        }
+
+        .food-card {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            text-align: center;
+            padding-bottom: 10px;
+        }
+
+        .food-card img {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+        }
+
+        .food-card h3 {
+            font-size: 14px;
+            margin: 10px 0 5px 0;
+        }
+
+        .food-card p {
+            color: var(--primary-color);
+            font-weight: bold;
+            margin: 0 0 10px 0;
+        }
+
+        .btn-add {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        /* ប៊ូតុងឆែកកន្ត្រកទំនិញ (Main Button របស់ Telegram) */
+        .cart-bar {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            background: #2d3436;
+            color: white;
+            padding: 15px;
+            border-radius: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            display: none; /* លាក់សិន ចាំពេលមានទំនិញទើបបង្ហាញ */
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h2>ម៉ឺនុយអាហារទំនើប ✨</h2>
+    <p>សូមជ្រើសរើសមុខម្ហូបដែលអ្នកចូលចិត្ត</p>
+</header>
+
+<div class="menu-container">
+    <!-- មុខម្ហូបទី ១ -->
+    <div class="food-card">
+        <img src="https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=400" alt="បាយឆា">
+        <h3>បាយឆាម្រះព្រៅ</h3>
+        <p>$2.50</p>
+        <button class="btn-add" onclick="addToCart('បាយឆាម្រះព្រៅ', 2.50)">បន្ថែម</button>
+    </div>
+
+    <!-- មុខម្ហូបទី ២ -->
+    <div class="food-card">
+        <img src="/image/bok.jpg" alt="កាហ្វេ">
+        <h3>បុកល្ហុង</h3>
+        <p>$1.50</p>
+        <button class="btn-add" onclick="addToCart('បុកល្ហុង', 1.50)">បន្ថែម</button>
+    </div>
+
+    <!-- មុខម្ហូបទី ៣ -->
+    <div class="food-card">
+        <img src="/image/mihal.jpg" alt="មីហិល">
+        <h3>មីហិល</h3>
+        <p>$3.00</p>
+        <button class="btn-add" onclick="addToCart('ហាំបឺហ្គ័រ', 3.00)">បន្ថែម</button>
+    </div>
+</div>
+
+<!-- បារសង្ខេបការកុម្ម៉ង់ -->
+<div id="cartBar" class="cart-bar" onclick="sendOrder()">
+    <span id="itemCount">0 មុខ</span>
+    <span>កុម្ម៉ង់ឥឡូវនេះ ➔</span>
+    <span id="totalPrice">$0.00</span>
+</div>
+
+<script>
+    /* --- JavaScript: ការគ្រប់គ្រងទិន្នន័យ និង SDK --- */
+    let tg = window.Telegram.WebApp;
+    tg.expand(); // បើកអោយពេញអេក្រង់
+
+    let cart = [];
+    let total = 0;
+
+    // មុខងារបន្ថែមម្ហូបទៅក្នុងកន្ត្រក
+    function addToCart(name, price) {
+        cart.push({ name: name, price: price });
+        total += price;
+        updateUI();
+    }
+
+    // មុខងារ Update លើ Interface
+    function updateUI() {
+        const cartBar = document.getElementById('cartBar');
+        const itemCount = document.getElementById('itemCount');
+        const totalPrice = document.getElementById('totalPrice');
+
+        if (cart.length > 0) {
+            cartBar.style.display = 'flex';
+            itemCount.innerText = cart.length + " មុខ";
+            totalPrice.innerText = "$" + total.toFixed(2);
+        }
+    }
+
+    // មុខងារផ្ញើទិន្នន័យទៅកាន់ Bot (Python)
+    function sendOrder() {
+        if (cart.length === 0) return;
+
+        let orderData = {
+            items: cart,
+            total_price: total,
+            order_time: new Date().toLocaleTimeString(),
+            table: "05" // អ្នកអាចប្តូរលេខតុតាមការចង់បាន
+        };
+
+        // ផ្ញើទិន្នន័យជា JSON ទៅកាន់ Telegram Bot
+        tg.sendData(JSON.stringify(orderData));
+        
+        // បង្ហាញសារជោគជ័យ និងបិទ Mini App
+        tg.close();
+    }
+</script>
+
+</body>
+</html>
